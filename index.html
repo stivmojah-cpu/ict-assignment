@@ -132,8 +132,6 @@
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       if (req) req.call(el).then(() => { fullscreenSupported = true; }).catch(() => {});
     }
-
-       let mediaRecorder = null;
     let audioChunks = [];
     let voiceMonitorInterval = null;
     

@@ -131,19 +131,6 @@
       const el = document.documentElement;
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       if (req) req.call(el).then(() => { fullscreenSupported = true; }).catch(() => {});
-    }
-      const regNumber = document.getElementById("regNumber").value;
-      const program = document.getElementById("program").value;
-      const msgBox = document.getElementById("loginMsg");
-      const btn = document.getElementById("startBtn");
-      msgBox.classList.add("hidden");
-
-      if (!fullName.trim() || !regNumber.trim() {
-        msgBox.innerText = "Please enter both your Full Name and Registration Number.";
-        msgBox.classList.remove("hidden");
-        return;
-      }
-
       btn.disabled = true;
       btn.innerText = "Opening camera & mic...";
 

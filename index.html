@@ -52,6 +52,16 @@
   </div>
 
   <div class="container">
+    <div style="text-align: center; border-bottom: 2px solid #1a3c6e; padding-bottom: 14px; margin-bottom: 18px;">
+  <img src="saut-logo.png" alt="SAUT Logo" style="width: 85px; height: auto; margin-bottom: 6px;" onerror="this.style.display='none'">
+  <div style="font-size: 18px; font-weight: bold; color: #1a3c6e; letter-spacing: 0.4px;">
+    ST. AUGUSTINE UNIVERSITY OF TANZANIA (SAUT)
+  </div>
+  <div style="font-size: 13px; color: #555; font-style: italic; margin-top: 2px;">
+    "Building the City of God" — Department of Tourism &amp; Hospitality
+  </div>
+</div>
+
     <h2 id="headerTitle">ICT Individual Online Assignment</h2>
     <div id="loginSection">
       <div class="rules-box">
@@ -102,6 +112,15 @@
     let currentQuestions = [], examActive = false, isSubmitting = false;
     let warningCount = 0, totalAwaySeconds = 0, isCurrentlyAway = false, fullscreenSupported = false;
     let mediaStream = null, latestViolationPhoto = null;
+    let mediaStream = null;
+    let latestViolationPhoto = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let voiceMonitorInterval = null;
+    let latestViolationAudio = null;
+
+    const VOICE_THRESHOLD = 40;
+    const TALK_REQUIRED_TICKS = 28;
 
     async function callBackend(bodyObj) {
       const resp = await fetch(SCRIPT_URL, {
@@ -118,6 +137,14 @@
       if (req) req.call(el).then(() => { fullscreenSupported = true; }).catch(() => {});
     }
 
+       let mediaRecorder = null;
+    let audioChunks = [];
+    let voiceMonitorInterval = null;
+    let latestViolationAudio = null;
+
+    const VOICE_THRESHOLD = 40;     // Sensitivity (35 = sensitive, 45 = less sensitive)
+    const TALK_REQUIRED_TICKS = 28; // 20 = 5s | 28 = 7s | 40 = 10s of talking
+
     async function startWithCameraCheck() {
       const fullName = document.getElementById("fullName").value;
       const regNumber = document.getElementById("regNumber").value;
@@ -133,17 +160,20 @@
       }
 
       btn.disabled = true;
-      btn.innerText = "Opening camera...";
+      btn.innerText = "Opening camera & mic...";
 
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: { echoCancellation: true, noiseSuppression: true }
+        });
         const videoEl = document.getElementById("proctorVideo");
         videoEl.srcObject = mediaStream;
         await videoEl.play();
       } catch (err) {
         btn.disabled = false;
         btn.innerText = "Allow Camera & Start Assignment";
-        msgBox.innerText = "Camera blocked (" + err.name + "). Please allow camera access and try again.";
+        msgBox.innerText = "Camera & Microphone blocked (" + err.name + "). Please allow both permissions and try again.";
         msgBox.classList.remove("hidden");
         return;
       }
@@ -169,6 +199,7 @@
         document.getElementById("quizSection").classList.remove("hidden");
         examActive = true;
         setupProctoringListeners();
+        startVoiceMonitor(mediaStream);
         startTimer();
       } catch (e) {
         btn.disabled = false;
@@ -178,6 +209,72 @@
       }
     }
 
+    function startVoiceMonitor(stream) {
+      try {
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            audioChunks.push(e.data);
+            if (audioChunks.length > 10) audioChunks.shift();
+          }
+        };
+        mediaRecorder.start(1000);
+      } catch (e) {}
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        let sustainedTalkTicks = 0;
+
+        voiceMonitorInterval = setInterval(() => {
+          if (!examActive || isSubmitting) return;
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 4; i < 40; i++) sum += dataArray[i];
+          const avgVolume = sum / 36;
+
+          if (avgVolume > VOICE_THRESHOLD) {
+            sustainedTalkTicks++;
+            if (sustainedTalkTicks >= TALK_REQUIRED_TICKS) {
+              clearInterval(voiceMonitorInterval);
+              handleTalkingAutoSubmit();
+            }
+          } else {
+            sustainedTalkTicks = Math.max(0, sustainedTalkTicks - 1);
+          }
+        }, 250);
+      } catch (e) {}
+    }
+
+    function handleTalkingAutoSubmit() {
+      if (isSubmitting) return;
+      examActive = false;
+      captureSnapshot();
+      document.getElementById("violationOverlay").classList.add("hidden");
+
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            latestViolationAudio = reader.result;
+            submitAnswers(true, "Auto-Submitted: Talking / Voice Detected (7s+)");
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.stop();
+      } else {
+        submitAnswers(true, "Auto-Submitted: Talking / Voice Detected (7s+)");
+      }
+    }
     function captureSnapshot() {
       try {
         const v = document.getElementById("proctorVideo"), c = document.getElementById("proctorCanvas");
@@ -290,7 +387,11 @@
       examActive = false;
       clearInterval(timerInterval);
       clearInterval(awayInterval);
+      clearInterval(voiceMonitorInterval);
       document.getElementById("violationOverlay").classList.add("hidden");
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
       if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 
@@ -307,18 +408,23 @@
             program: document.getElementById("program").value,
             answers,
             submissionNote: isAuto ? note : `Normal Submission (Warnings: ${warningCount}, Away: ${totalAwaySeconds}s)`,
-            violationPhoto: latestViolationPhoto
+            violationPhoto: latestViolationPhoto,
+            violationAudio: latestViolationAudio
           }
         });
         if (res.status !== "SUCCESS") throw new Error(res.message);
         document.getElementById("quizSection").classList.add("hidden");
-        document.getElementById("resultBox").innerHTML = `<strong>${isAuto ? note : "Submission recorded successfully!"}</strong><br><br><strong>Score:</strong> ${res.score} / ${res.total}`;
         document.getElementById("resultSection").classList.remove("hidden");
+        document.getElementById("resultBox").innerHTML =
+          `✅ <strong>Submission Confirmed!</strong><br><br>` +
+          `Student: <strong>${document.getElementById("fullName").value.trim()}</strong> (${document.getElementById("regNumber").value.trim().toUpperCase()})<br>` +
+          `Score: <strong>${res.score} / ${res.total}</strong><br>` +
+          `Status: ${isAuto ? note : "Normal Submission"}`;
       } catch (err) {
         isSubmitting = false;
         btn.disabled = false;
         btn.innerText = "Submit Assignment";
-        msgBox.innerText = "Submit error: " + err.message;
+        msgBox.innerText = "Error: " + err.message;
         msgBox.classList.remove("hidden");
       }
     }

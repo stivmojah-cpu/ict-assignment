@@ -108,9 +108,7 @@
     const MAX_WARNINGS = 2;
     const MAX_AWAY_SECONDS = 60;
 
-    let remainingSeconds = DURATION_SECONDS, timerInterval = null, awayInterval = null;
     let currentQuestions = [], examActive = false, isSubmitting = false;
-    let warningCount = 0, totalAwaySeconds = 0, isCurrentlyAway = false, fullscreenSupported = false;
     let mediaStream = null, latestViolationPhoto = null;
     let latestViolationPhoto = null;
     let mediaRecorder = null;
@@ -139,8 +137,7 @@
        let mediaRecorder = null;
     let audioChunks = [];
     let voiceMonitorInterval = null;
-    let latestViolationAudio = null;
-
+    
     const VOICE_THRESHOLD = 40;     // Sensitivity (35 = sensitive, 45 = less sensitive)
     const TALK_REQUIRED_TICKS = 28; // 20 = 5s | 28 = 7s | 40 = 10s of talking
 

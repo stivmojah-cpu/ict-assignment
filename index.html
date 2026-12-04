@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
+  <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ICT Individual Online Assignment</title>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #222; user-select: none; -webkit-user-select: none; }
     .container { max-width: 780px; margin: auto; background: #fff; padding: 25px 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
@@ -23,6 +22,7 @@
     .alert-err { background: #fdecea; color: #b71c1c; }
     .alert-ok { background: #e8f5e9; color: #1b5e20; }
     .rules-box { background: #fff8e1; border-left: 4px solid #f57c00; padding: 12px 16px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+    .dnd-box { background: #fdecea; border: 1px solid #f5c6cb; color: #8a1c1c; padding: 10px 14px; border-radius: 6px; margin-top: 12px; }
     .hidden { display: none !important; }
     #proctorVideo, #proctorCanvas { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     #violationOverlay {
@@ -36,63 +36,74 @@
     .away-counter { font-size: 32px; font-weight: bold; background: #000; padding: 8px 22px; border-radius: 8px; margin: 12px 0; }
     #capturedPreview { width: 180px; height: 135px; object-fit: cover; border: 3px solid #fff; border-radius: 8px; margin: 8px 0; background: #000; }
     .return-btn { background: #fff; color: #b71c1c; font-weight: bold; font-size: 17px; padding: 13px 26px; border-radius: 8px; margin-top: 10px; }
+    .return-btn:hover { background: #f1f1f1; }
   </style>
 </head>
 <body oncontextmenu="return false;">
+
   <video id="proctorVideo" autoplay playsinline muted></video>
   <canvas id="proctorCanvas" width="320" height="240"></canvas>
 
   <div id="violationOverlay" class="hidden">
     <h1 id="warnHeading">⚠️ SCREEN EXIT WARNING (1 of 2)</h1>
-    <p id="warnText">You left the active exam window. Your photo has been captured.</p>
+    <p id="warnText">You left the active exam window. Your photo has been captured for the lecturer.</p>
     <img id="capturedPreview" alt="Violation Snapshot">
     <div class="away-counter">Away Time: <span id="awaySecondsDisplay">0</span>s / 60s</div>
-    <p style="font-size: 14px;">Your exam will <strong>automatically submit</strong> if you stay out for <strong>60 seconds</strong> or exit more than <strong>2 times</strong>.</p>
+    <p style="font-size: 14px;">Your exam will <strong>automatically submit</strong> if you stay out for <strong>60 seconds (1 minute)</strong> or leave the screen more than <strong>2 times</strong>.</p>
     <button class="return-btn" onclick="returnToExamScreen()">Return to Full-Screen Exam Now</button>
   </div>
 
   <div class="container">
-    <div style="text-align: center; border-bottom: 2px solid #1a3c6e; padding-bottom: 14px; margin-bottom: 18px;">
-<img src="saut_logo.png" alt="SAUT Logo" style="width: 85px; height: auto; margin-bottom: 6px;" onerror="this.style.display='none'">
-  <div style="font-size: 18px; font-weight: bold; color: #1a3c6e; letter-spacing: 0.4px;">
-    ST. AUGUSTINE UNIVERSITY OF TANZANIA (SAUT)
-  </div>
-  <div style="font-size: 13px; color: #555; font-style: italic; margin-top: 2px;">
-    "Building the City of God" — Department of Tourism &amp; Hospitality
-  </div>
-</div>
-
     <h2 id="headerTitle">ICT Individual Online Assignment</h2>
+
     <div id="loginSection">
+      <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed.</p>
+      
       <div class="rules-box">
-        <strong>Strict Exam & Camera Proctoring Rules:</strong>
+        <strong>Strict Exam, Audio &amp; Camera Proctoring Rules:</strong>
         <ul style="margin: 6px 0 0 18px; padding: 0;">
-          <li>Allow <strong>Camera access</strong> and <strong>Full-Screen Mode</strong> to start.</li>
-          <li>If you leave the exam window, <strong>your picture is automatically captured</strong>.</li>
-          <li>Staying out for <strong>60 seconds (1 minute)</strong> or exiting more than <strong>2 times</strong> auto-submits your test.</li>
+          <li>You must allow <strong>Front Camera &amp; Microphone access</strong> and <strong>Full-Screen Mode</strong> to start.</li>
+          <li>Do <strong>not</strong> switch tabs, minimize the browser, or open other apps.</li>
+          <li>Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking or noise for <strong>60 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
+          <li>If you leave the active exam window, <strong>the system automatically captures your picture</strong> and issues a warning.</li>
+          <li>Staying out of the screen for <strong>1 minute (60 seconds)</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your test with your captured photo.</li>
         </ul>
+
+        <div class="dnd-box">
+          <strong>⚠️ Mandatory Do Not Disturb (DND) Mode &amp; Repercussions:</strong>
+          <ul style="margin: 6px 0 0 18px; padding: 0;">
+            <li>Before starting, put your phone on <strong>Do Not Disturb Mode</strong> while keeping your <strong>Mobile Data or Wi-Fi ON</strong> (do <em>not</em> use Airplane Mode).</li>
+            <li><strong>Repercussions:</strong> If you receive a phone call or pop-up notification during the exam, it will interrupt your browser, trigger a <strong>Screen-Exit Warning</strong>, capture your photo, and start the <strong>60-second away countdown</strong>.</li>
+            <li>If a call lasts <strong>60 seconds</strong> or interrupts your screen more than <strong>2 times</strong>, your test will be <strong>permanently auto-submitted with your captured photo</strong> and <strong>no second attempt</strong> will be allowed.</li>
+          </ul>
+        </div>
       </div>
+
       <label>Full Name</label>
       <input type="text" id="fullName" placeholder="e.g., Asha Juma Mwakyusa" required>
+
       <label>University Registration Number</label>
-      <input type="text" id="regNumber" placeholder="e.g., SAUT/BTHM/2025/014" required>
+      <input type="text" id="regNumber" placeholder="e.g., BTHM/2025/1313" required>
+
       <label>Degree Program</label>
       <select id="program">
         <option value="BSc Tourism & Hospitality Mgmt">BSc in Tourism and Hospitality Management</option>
         <option value="Bachelor of Tourism (Destination Mgmt & Marketing)">Bachelor of Tourism in Destination Management and Marketing</option>
         <option value="Bachelor of Hotel Mgmt & Operations">Bachelor of Hotel Management and Operations</option>
       </select>
-      <button id="startBtn" onclick="startWithCameraCheck()">Allow Camera & Start Assignment</button>
+
+      <button id="startBtn" onclick="startWithCameraCheck()">Allow Camera &amp; Mic to Start Assignment</button>
       <div id="loginMsg" class="alert alert-err hidden"></div>
     </div>
 
     <div id="quizSection" class="hidden">
       <div id="timerBar" class="timer-bar">
         <span id="studentTag"></span>
-        <span class="cam-badge">📷 Camera Active</span>
+        <span class="cam-badge">📷🎤 Proctoring Active</span>
         <span>Warnings: <span id="warnBadge">0/2</span></span>
         <span>Time Left: <span id="clock">25:00</span></span>
       </div>
+      <p><strong>Instructions:</strong> Read each scenario carefully and think through how the computer works before choosing the best answer.</p>
       <div id="questionsContainer"></div>
       <button id="submitBtn" onclick="submitAnswers(false, 'Normal Submission')">Submit Assignment</button>
       <div id="submitMsg" class="alert alert-err hidden"></div>
@@ -102,32 +113,32 @@
       <div id="resultBox" class="alert alert-ok"></div>
     </div>
   </div>
-  <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwSXJavEIRge8tMgxus4k8KGaBDG0O2EetgyvKfsihAoHdzQV6ZR3CJBn3wk1sZxQ6p/exec";
+  <!-- Paste the updated <script> ... </script> block right here -->
+
+    <script>
     const DURATION_SECONDS = 25 * 60;
     const MAX_WARNINGS = 2;
     const MAX_AWAY_SECONDS = 60;
-    const VOICE_THRESHOLD = 40;
-    const TALK_REQUIRED_TICKS = 28;
+    const MAX_SPEAKING_SECONDS = 60; // Auto-submit after 60s of continuous speaking
+    const SPEAK_VOLUME_THRESHOLD = 28; // Sensitivity (lower = more sensitive, higher = louder speech only)
 
     let remainingSeconds = DURATION_SECONDS;
     let timerInterval = null;
     let awayInterval = null;
-    let voiceMonitorInterval = null;
+    let speechInterval = null;
     let currentQuestions = [];
     let examActive = false;
     let isSubmitting = false;
 
     let warningCount = 0;
     let totalAwaySeconds = 0;
+    let continuousSpeakMs = 0;
     let isCurrentlyAway = false;
     let fullscreenSupported = false;
 
     let mediaStream = null;
-    let mediaRecorder = null;
-    let audioChunks = [];
+    let audioContext = null;
     let latestViolationPhoto = null;
-    let latestViolationAudio = null;
 
     document.addEventListener("keydown", function(e) {
       if (!examActive) return;
@@ -137,19 +148,27 @@
       if (e.key === "F12") e.preventDefault();
     });
 
-    async function callBackend(bodyObj) {
-      const resp = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(bodyObj)
-      });
-      return await resp.json();
-    }
-
     function requestFullScreenMode() {
       const el = document.documentElement;
-      const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (req) req.call(el).then(() => { fullscreenSupported = true; }).catch(() => {});
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (req) {
+        req.call(el).then(function() {
+          fullscreenSupported = true;
+        }).catch(function() {
+          fullscreenSupported = false;
+        });
+      }
+    }
+
+    async function initMediaDevices() {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: 320, height: 240 },
+        audio: true
+      });
+      const videoEl = document.getElementById("proctorVideo");
+      videoEl.srcObject = mediaStream;
+      await videoEl.play();
+      startVoiceDetection(mediaStream);
     }
 
     async function startWithCameraCheck() {
@@ -158,6 +177,7 @@
       const program = document.getElementById("program").value;
       const msgBox = document.getElementById("loginMsg");
       const btn = document.getElementById("startBtn");
+
       msgBox.classList.add("hidden");
 
       if (!fullName.trim() || !regNumber.trim()) {
@@ -167,121 +187,333 @@
       }
 
       btn.disabled = true;
-      btn.innerText = "Opening camera & mic...";
+      btn.innerText = "Requesting camera & microphone permission...";
 
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: { echoCancellation: true, noiseSuppression: true }
-        });
-        const videoEl = document.getElementById("proctorVideo");
-        videoEl.srcObject = mediaStream;
-        await videoEl.play();
+        await initMediaDevices();
       } catch (err) {
         btn.disabled = false;
         btn.innerText = "Allow Camera & Start Assignment";
-        msgBox.innerText = "Camera & Microphone blocked (" + err.name + "). Please allow both permissions and try again.";
+        msgBox.innerText = "Camera and Microphone access are required to take this assignment. Please allow both permissions in your browser and try again.";
         msgBox.classList.remove("hidden");
         return;
       }
 
       requestFullScreenMode();
-      btn.innerText = "Loading unique questions...";
+      btn.innerText = "Generating your unique questions...";
 
-      try {
-        const res = await callBackend({ action: "getExam", regNumber, fullName, program });
+      google.script.run.withSuccessHandler(function(res) {
         btn.disabled = false;
         btn.innerText = "Allow Camera & Start Assignment";
+
         if (res.status !== "OK") {
-          if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+          stopCameraStream();
+          if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
           msgBox.innerText = res.message;
           msgBox.classList.remove("hidden");
           return;
         }
+
         document.getElementById("headerTitle").innerText = res.title;
         document.getElementById("studentTag").innerText = regNumber.trim().toUpperCase();
         currentQuestions = res.questions;
         renderQuestions(currentQuestions);
+
         document.getElementById("loginSection").classList.add("hidden");
         document.getElementById("quizSection").classList.remove("hidden");
+
         examActive = true;
         setupProctoringListeners();
-        startVoiceMonitor(mediaStream);
         startTimer();
-      } catch (e) {
-        btn.disabled = false;
-        btn.innerText = "Allow Camera & Start Assignment";
-        msgBox.innerText = "Connection error: " + e.message;
-        msgBox.classList.remove("hidden");
-      }
+      }).getStudentExam(regNumber, fullName, program);
     }
 
-    function startVoiceMonitor(stream) {
+    function startVoiceDetection(stream) {
       try {
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) {
-            audioChunks.push(e.data);
-            if (audioChunks.length > 10) audioChunks.shift();
-          }
-        };
-        mediaRecorder.start(1000);
-      } catch (e) {}
-
-      try {
+        if (audioContext) {
+          audioContext.close().catch(function() {});
+        }
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioCtx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
+        audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
         source.connect(analyser);
 
         const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        let sustainedTalkTicks = 0;
+        const CHECK_MS = 250;
 
-        voiceMonitorInterval = setInterval(() => {
+        clearInterval(speechInterval);
+        speechInterval = setInterval(function() {
           if (!examActive || isSubmitting) return;
+
+          const audioTrack = stream.getAudioTracks()[0];
+          // Skip if mic is muted/locked by an incoming phone call (screen-exit timer handles calls)
+          if (!audioTrack || audioTrack.muted || audioTrack.readyState === "ended") {
+            return;
+          }
+
           analyser.getByteFrequencyData(dataArray);
           let sum = 0;
-          for (let i = 4; i < 40; i++) sum += dataArray[i];
-          const avgVolume = sum / 36;
+          for (let i = 0; i < dataArray.length; i++) {
+            sum += dataArray[i];
+          }
+          const avgVolume = sum / dataArray.length;
 
-          if (avgVolume > VOICE_THRESHOLD) {
-            sustainedTalkTicks++;
-            if (sustainedTalkTicks >= TALK_REQUIRED_TICKS) {
-              clearInterval(voiceMonitorInterval);
-              handleTalkingAutoSubmit();
+          if (avgVolume > SPEAK_VOLUME_THRESHOLD) {
+            continuousSpeakMs += CHECK_MS;
+
+            // Warn student after 5 seconds of continuous talking
+            if (continuousSpeakMs >= 5000 && continuousSpeakMs < MAX_SPEAKING_SECONDS * 1000) {
+              const secsLeft = Math.ceil((MAX_SPEAKING_SECONDS * 1000 - continuousSpeakMs) / 1000);
+              showSpeechBanner("⚠️ Voice/Noise detected! Stay quiet or exam auto-submits in " + secsLeft + "s");
+            }
+
+            // Auto-submit at 60 seconds of continuous speaking
+            if (continuousSpeakMs >= MAX_SPEAKING_SECONDS * 1000) {
+              clearInterval(speechInterval);
+              captureSnapshot();
+              examActive = false;
+              document.getElementById("violationOverlay").classList.add("hidden");
+              submitAnswers(true, "Auto-Submitted: Speaking/noise detected for 60 seconds");
             }
           } else {
-            sustainedTalkTicks = Math.max(0, sustainedTalkTicks - 1);
+            continuousSpeakMs = 0;
+            hideSpeechBanner();
           }
-        }, 250);
+        }, CHECK_MS);
       } catch (e) {}
     }
 
-    function handleTalkingAutoSubmit() {
-      if (isSubmitting) return;
-      examActive = false;
-      captureSnapshot();
-      document.getElementById("violationOverlay").classList.add("hidden");
+    function showSpeechBanner(text) {
+      let banner = document.getElementById("speechWarnBanner");
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "speechWarnBanner";
+        banner.style.cssText = "background:#b71c1c;color:#fff;padding:10px;border-radius:6px;text-align:center;font-weight:bold;margin-bottom:12px;";
+        document.getElementById("timerBar").after(banner);
+      }
+      banner.innerText = text;
+      banner.classList.remove("hidden");
+    }
 
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        mediaRecorder.onstop = () => {
-          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            latestViolationAudio = reader.result;
-            submitAnswers(true, "Auto-Submitted: Talking / Voice Detected (7s+)");
-          };
-          reader.readAsDataURL(blob);
-        };
-        mediaRecorder.stop();
-      } else {
-        submitAnswers(true, "Auto-Submitted: Talking / Voice Detected (7s+)");
+    function hideSpeechBanner() {
+      const banner = document.getElementById("speechWarnBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    function captureSnapshot() {
+      try {
+        const videoEl = document.getElementById("proctorVideo");
+        const canvasEl = document.getElementById("proctorCanvas");
+        if (videoEl && videoEl.readyState >= 2) {
+          const ctx = canvasEl.getContext("2d");
+          ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+          const dataUrl = canvasEl.toDataURL("image/jpeg", 0.65);
+          if (dataUrl && dataUrl.length > 1000) {
+            latestViolationPhoto = dataUrl;
+            document.getElementById("capturedPreview").src = dataUrl;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function stopCameraStream() {
+      clearInterval(speechInterval);
+      if (audioContext) {
+        audioContext.close().catch(function() {});
+        audioContext = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(function(track) { track.stop(); });
+        mediaStream = null;
       }
     }
-  </Script>
+
+    function setupProctoringListeners() {
+      document.addEventListener("visibilitychange", function() {
+        if (!examActive || isSubmitting) return;
+        if (document.hidden) {
+          handleScreenExit("You switched tabs or left the active exam window.");
+        } else if (isCurrentlyAway) {
+          captureSnapshot();
+        }
+      });
+
+      window.addEventListener("blur", function() {
+        if (!examActive || isSubmitting) return;
+        handleScreenExit("You moved focus away from the active exam window.");
+      });
+
+      document.addEventListener("fullscreenchange", function() {
+        if (!examActive || isSubmitting) return;
+        if (!document.fullscreenElement && fullscreenSupported) {
+          handleScreenExit("You exited Full-Screen mode.");
+        }
+      });
+    }
+
+    function handleScreenExit(reasonText) {
+      if (!examActive || isSubmitting || isCurrentlyAway) return;
+      isCurrentlyAway = true;
+      warningCount++;
+
+      captureSnapshot();
+
+      document.getElementById("warnBadge").innerText = Math.min(warningCount, MAX_WARNINGS) + "/" + MAX_WARNINGS;
+
+      if (warningCount > MAX_WARNINGS) {
+        examActive = false;
+        document.getElementById("violationOverlay").classList.add("hidden");
+        submitAnswers(true, "Auto-Submitted: Exceeded 2 screen-exit warnings (" + totalAwaySeconds + "s away)");
+        return;
+      }
+
+      document.getElementById("warnHeading").innerText = "⚠️ SCREEN EXIT WARNING (" + warningCount + " of " + MAX_WARNINGS + ")";
+      document.getElementById("warnText").innerText = reasonText + " Your picture has been captured.";
+      document.getElementById("awaySecondsDisplay").innerText = totalAwaySeconds;
+      document.getElementById("violationOverlay").classList.remove("hidden");
+
+      clearInterval(awayInterval);
+      awayInterval = setInterval(function() {
+        if (!isCurrentlyAway || !examActive || isSubmitting) {
+          clearInterval(awayInterval);
+          return;
+        }
+        totalAwaySeconds++;
+        document.getElementById("awaySecondsDisplay").innerText = totalAwaySeconds;
+
+        if (totalAwaySeconds === 30) captureSnapshot();
+
+        if (totalAwaySeconds >= MAX_AWAY_SECONDS) {
+          captureSnapshot();
+          clearInterval(awayInterval);
+          examActive = false;
+          document.getElementById("violationOverlay").classList.add("hidden");
+          submitAnswers(true, "Auto-Submitted: Out of screen for 60 seconds (" + warningCount + " warnings)");
+        }
+      }, 1000);
+    }
+
+    function returnToExamScreen() {
+      if (!examActive || isSubmitting) return;
+      captureSnapshot();
+      requestFullScreenMode();
+
+      // Re-initialize camera/mic if a phone call disconnected them
+      const tracksEnded = !mediaStream || mediaStream.getTracks().some(function(t) { return t.readyState === "ended"; });
+      if (tracksEnded) {
+        initMediaDevices().catch(function() {});
+      }
+
+      setTimeout(function() {
+        if (!document.hidden) {
+          isCurrentlyAway = false;
+          clearInterval(awayInterval);
+          document.getElementById("violationOverlay").classList.add("hidden");
+        }
+      }, 300);
+    }
+
+    function startTimer() {
+      updateClockDisplay();
+      timerInterval = setInterval(function() {
+        remainingSeconds--;
+        updateClockDisplay();
+        if (remainingSeconds <= 180) {
+          document.getElementById("timerBar").classList.add("timer-warning");
+        }
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          examActive = false;
+          document.getElementById("violationOverlay").classList.add("hidden");
+          submitAnswers(true, "Auto-Submitted: 25-minute timer expired (Warnings: " + warningCount + ")");
+        }
+      }, 1000);
+    }
+
+    function updateClockDisplay() {
+      const mins = Math.floor(Math.max(0, remainingSeconds) / 60);
+      const secs = Math.max(0, remainingSeconds) % 60;
+      document.getElementById("clock").innerText =
+        String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0');
+    }
+
+    function renderQuestions(questions) {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+      questions.forEach(function(q, idx) {
+        let html = '<div class="q-card"><div class="q-title">' + (idx + 1) + '. ' + q.question + '</div>';
+        q.options.forEach(function(opt) {
+          html += '<label class="opt"><input type="radio" name="q_' + q.id + '" value="' + opt.key + '"> ' + opt.text + '</label>';
+        });
+        html += '</div>';
+        container.innerHTML += html;
+      });
+    }
+
+    function submitAnswers(isAutoSubmit, note) {
+      if (isSubmitting) return;
+      const msgBox = document.getElementById("submitMsg");
+      msgBox.classList.add("hidden");
+
+      let answers = [];
+      for (let i = 0; i < currentQuestions.length; i++) {
+        const q = currentQuestions[i];
+        const selected = document.querySelector('input[name="q_' + q.id + '"]:checked');
+        if (!selected && !isAutoSubmit) {
+          msgBox.innerText = "Please answer all questions before submitting.";
+          msgBox.classList.remove("hidden");
+          return;
+        }
+        answers.push({ id: q.id, chosen: selected ? selected.value : "UNANSWERED" });
+      }
+
+      isSubmitting = true;
+      examActive = false;
+      clearInterval(timerInterval);
+      clearInterval(awayInterval);
+      clearInterval(speechInterval);
+      document.getElementById("violationOverlay").classList.add("hidden");
+
+      stopCameraStream();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(function() {});
+      }
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = isAutoSubmit ? "Auto-submitting..." : "Submitting...";
+
+      const finalNote = isAutoSubmit
+        ? note
+        : "Normal Submission (Warnings: " + warningCount + ", Away: " + totalAwaySeconds + "s)";
+
+      const payload = {
+        fullName: document.getElementById("fullName").value,
+        regNumber: document.getElementById("regNumber").value,
+        program: document.getElementById("program").value,
+        answers: answers,
+        submissionNote: finalNote,
+        violationPhoto: latestViolationPhoto
+      };
+
+      google.script.run.withSuccessHandler(function(res) {
+        if (res.status !== "SUCCESS") {
+          isSubmitting = false;
+          btn.disabled = false;
+          btn.innerText = "Submit Assignment";
+          msgBox.innerText = res.message;
+          msgBox.classList.remove("hidden");
+          return;
+        }
+        document.getElementById("quizSection").classList.add("hidden");
+        const resBox = document.getElementById("resultBox");
+        resBox.innerHTML = "<strong>" + (isAutoSubmit ? note : "Submission recorded successfully!") + "</strong><br><br><strong>Score:</strong> " + res.score + " / " + res.total;
+        document.getElementById("resultSection").classList.remove("hidden");
+      }).submitExam(payload);
+    }
+  </script>
+
 </body>
 </html>

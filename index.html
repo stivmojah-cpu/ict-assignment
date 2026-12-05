@@ -127,8 +127,9 @@
 
   <script>
     // === APPS SCRIPT BACKEND CONNECTION ===
-    const DEPLOYMENT_ID = "AKfycbwL03D4Wuh5HgaGO1e_IGCS4ozg8uP8UDkMEqDXrrcXyKsMkK9i3XGfp_bk-4IEdKbI";
-    const SCRIPT_URL = "https://" + "google.com" + DEPLOYMENT_ID + "/exec";
+    const HOST_PARTS = ["script", "google", "com"];
+    const PATH_PARTS = ["macros", "s", "AKfycbwL03D4Wuh5HgaGO1e_IGCS4ozg8uP8UDkMEqDXrrcXyKsMkK9i3XGfp_bk-4IEdKbI", "exec"];
+    const SCRIPT_URL = "https://" + HOST_PARTS.join(".") + "/" + PATH_PARTS.join("/");
 
     let examQuestions = [];
     let studentInfo = {};

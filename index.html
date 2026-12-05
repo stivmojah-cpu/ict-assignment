@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ICT Individual Online Assignment</title>
+  <title>Individual Online Assignment</title>
   <link rel="icon" href="saut_logo.png">
   <!-- MediaPipe Face Detection for cross-device Multi-Face & Presence Proctoring -->
   <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
@@ -34,6 +34,7 @@
     .rules-box { background: #fff8e1; border-left: 4px solid #f57c00; padding: 12px 16px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
     .dnd-box { background: #fdecea; border: 1px solid #f5c6cb; color: #8a1c1c; padding: 10px 14px; border-radius: 6px; margin-top: 12px; }
     .hidden { display: none !important; }
+    .footer-copy { text-align: center; margin-top: 26px; padding-top: 14px; border-top: 1px solid #e8eef5; font-size: 13px; color: #666; }
     #proctorVideo, #proctorCanvas { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     #violationOverlay {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -56,32 +57,32 @@
 
   <div id="violationOverlay" class="hidden">
     <h1 id="warnHeading">⚠️ SCREEN EXIT WARNING (1 of 2)</h1>
-    <p id="warnText">You left the active exam window. Your photo has been captured for the lecturer.</p>
+    <p id="warnText">You left the active assignment window. Your photo has been captured for the lecturer.</p>
     <img id="capturedPreview" alt="Violation Snapshot">
     <div class="away-counter">Away Time: <span id="awaySecondsDisplay">0</span>s / 10s</div>
-    <p style="font-size: 14px;">Your exam will <strong>automatically submit</strong> if you stay out for <strong>10 seconds</strong> or leave the screen more than <strong>2 times</strong>.</p>
-    <button class="return-btn" onclick="returnToExamScreen()">Return to Full-Screen Exam Now</button>
+    <p style="font-size: 14px;">Your assignment will <strong>automatically submit</strong> if you stay out for <strong>10 seconds</strong> or leave the screen more than <strong>2 times</strong>.</p>
+    <button class="return-btn" onclick="returnToExamScreen()">Return to Full-Screen Assignment Now</button>
   </div>
 
   <div class="container">
     <div class="header-wrap">
       <img src="saut_logo.png" alt="SAUT Logo">
       <div>
-        <h2 id="headerTitle">ICT Fundamentals — Individual Online Assignment</h2>
+        <h2 id="headerTitle">Individual Online Assignment</h2>
         <div class="sub-title">Department of Tourism &amp; Hospitality Management</div>
       </div>
     </div>
 
     <div id="loginSection">
-      <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed.</p>
+      <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed (Available from <strong>08:00 to 23:59</strong>).</p>
       
       <div class="rules-box">
-        <strong>Strict Exam, Voice &amp; AI Camera Proctoring Rules (10-Second Limit):</strong>
+        <strong>Strict Assignment, Voice &amp; AI Camera Proctoring Rules (10-Second Limit):</strong>
         <ul style="margin: 6px 0 0 18px; padding: 0;">
           <li>You must allow <strong>Front Camera &amp; Microphone access</strong> and <strong>Full-Screen Mode</strong> to start.</li>
-          <li><strong>Single Face Only:</strong> Keep your face clearly visible in the camera at all times. If <strong>multiple faces</strong> appear or your face leaves the camera for <strong>10 seconds</strong>, your photo is captured and your test <strong>automatically submits</strong>.</li>
-          <li><strong>No Talking / Whispering:</strong> Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking for <strong>10 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
-          <li><strong>No Screen Exits:</strong> Staying outside the active exam window for <strong>10 seconds</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your test with your captured photo.</li>
+          <li><strong>Single Face Only:</strong> Keep your face clearly visible in the camera at all times. If <strong>multiple faces</strong> appear or your face leaves the camera for <strong>10 seconds</strong>, your photo is captured and your assignment <strong>automatically submits</strong>.</li>
+          <li><strong>No Talking / Whispering:</strong> Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking for <strong>10 seconds</strong> will capture your photo and <strong>automatically submit</strong> your assignment.</li>
+          <li><strong>No Screen Exits:</strong> Staying outside the active assignment window for <strong>10 seconds</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your assignment with your captured photo.</li>
         </ul>
 
         <div class="dnd-box">
@@ -89,13 +90,13 @@
           <ul style="margin: 6px 0 0 18px; padding: 0;">
             <li>Before starting, put your phone on <strong>Do Not Disturb Mode</strong> while keeping your <strong>Mobile Data or Wi-Fi ON</strong> (do <em>not</em> use Airplane Mode).</li>
             <li><strong>Repercussions:</strong> Any incoming call or pop-up notification interrupts your browser, triggers a <strong>Screen-Exit Warning</strong>, captures your photo, and starts the <strong>10-second away countdown</strong>.</li>
-            <li>If a call lasts <strong>10 seconds</strong> or interrupts your screen more than <strong>2 times</strong>, your test is <strong>permanently auto-submitted with your captured photo</strong> and <strong>no second attempt</strong> will be allowed.</li>
+            <li>If a call lasts <strong>10 seconds</strong> or interrupts your screen more than <strong>2 times</strong>, your assignment is <strong>permanently auto-submitted with your captured photo</strong> and <strong>no second attempt</strong> will be allowed.</li>
           </ul>
         </div>
       </div>
 
       <label>Full Name</label>
-      <input type="text" id="fullName" placeholder="e.g., Asha Juma Mwakyusa" required>
+      <input type="text" id="fullName" placeholder="e.g., Denis Chale Rickross" required>
 
       <label>University Registration Number</label>
       <input type="text" id="regNumber" placeholder="e.g., SAUT/BTHM/2025/014" required>
@@ -129,6 +130,10 @@
 
     <div id="resultSection" class="hidden">
       <div id="resultBox" class="alert alert-ok"></div>
+    </div>
+
+    <div class="footer-copy">
+      &copy; steven_mavere@2026
     </div>
   </div>
 
@@ -259,7 +264,7 @@
 
         if (res.status !== "OK") {
           stopMediaStream();
-          showError("loginMsg", res.message || "Unable to start exam.");
+          showError("loginMsg", res.message || "Unable to start assignment.");
           startBtn.disabled = false;
           startBtn.textContent = "Allow Camera & Mic to Start Assignment";
           return;
@@ -396,7 +401,7 @@
 
       window.addEventListener("blur", () => {
         if (examActive && !isSubmitting) {
-          triggerScreenViolation("Left active exam window / notification pop-up");
+          triggerScreenViolation("Left active assignment window / notification pop-up");
         }
       });
 
@@ -419,7 +424,7 @@
       captureSnapshot();
 
       if (warningCount > MAX_WARNINGS) {
-        submitAnswers(true, `Auto-Submitted: Exited exam screen ${warningCount} times (${reason})`);
+        submitAnswers(true, `Auto-Submitted: Exited assignment screen ${warningCount} times (${reason})`);
         return;
       }
 
@@ -445,7 +450,7 @@
         if (combinedAway >= MAX_AWAY_SECONDS) {
           totalAwaySeconds = combinedAway;
           clearInterval(awayTimerInterval);
-          submitAnswers(true, `Auto-Submitted: Remained outside exam screen for ${combinedAway} seconds`);
+          submitAnswers(true, `Auto-Submitted: Remained outside assignment screen for ${combinedAway} seconds`);
         }
       }, 250);
     }
@@ -464,15 +469,8 @@
       }
     }
 
-    /**
-     * Fan-Proof Speech Detection:
-     * 1. Calibrates to room/fan noise during the first 2 seconds
-     * 2. Compares Vocal Formant Band (400-2200Hz) vs Wind Hiss Band (4000-8000Hz)
-     * 3. Uses Web Speech API word recognition when supported by browser
-     */
     function startFanProofSpeechProctoring(stream) {
       try {
-        // Optional Web Speech API reinforcement (ignores fan noise completely, triggers on actual words)
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRec) {
           speechRecognizer = new SpeechRec();
@@ -499,7 +497,6 @@
 
         const source = audioContext.createMediaStreamSource(stream);
 
-        // Cut out low fan rumble below 350 Hz
         const highPass = audioContext.createBiquadFilter();
         highPass.type = "highpass";
         highPass.frequency.value = 350;
@@ -532,12 +529,10 @@
 
           analyser.getByteFrequencyData(freqData);
 
-          // Vocal Formants Band (~400Hz to ~2200Hz -> bins 5 to 26)
           let vocalSum = 0;
           for (let i = 5; i <= 26; i++) vocalSum += freqData[i];
           const vocalEnergy = vocalSum / 22;
 
-          // High-frequency Fan/Wind Hiss Band (~4000Hz to ~8000Hz -> bins 46 to 92)
           let hissSum = 0;
           for (let i = 46; i <= 92; i++) hissSum += freqData[i];
           const hissEnergy = hissSum / 47;
@@ -552,7 +547,6 @@
             const meanHiss = recentHissSamples.reduce((a, b) => a + b, 0) / 10;
             const syllableModulation = maxVocal - minVocal;
 
-            // First 2 seconds: calibrate to steady fan noise
             if (calibrationTicks < 2) {
               baselineVocalFloor = Math.max(baselineVocalFloor, meanVocal);
               baselinePeakFloor = Math.max(baselinePeakFloor, maxVocal);
@@ -562,7 +556,6 @@
               return;
             }
 
-            // Human speech has strong vocal formants relative to wind hiss, plus clear spikes above the fan's peak
             const speechToWindRatio = meanVocal / (meanHiss + 1);
             const acousticSpeech =
               (maxVocal > baselinePeakFloor + 12) &&
@@ -580,7 +573,6 @@
                 captureSnapshot();
               }
             } else {
-              // Gradually adapt baseline to fan speed changes when silent
               baselineVocalFloor = baselineVocalFloor * 0.9 + meanVocal * 0.1;
               baselinePeakFloor = baselinePeakFloor * 0.9 + maxVocal * 0.1;
               continuousSpeechSeconds = Math.max(0, continuousSpeechSeconds - 1);
@@ -674,7 +666,7 @@
 
       const submitBtn = document.getElementById("submitBtn");
       submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting Exam... Please Wait";
+      submitBtn.textContent = "Submitting Assignment... Please Wait";
 
       try {
         const res = await apiCall({

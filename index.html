@@ -142,6 +142,7 @@
     let studentInfo = {};
     let mediaStream = null;
     let audioContext = null;
+    let speechRecognizer = null;
     let faceDetector = null;
     let examActive = false;
     let isSubmitting = false;
@@ -166,6 +167,7 @@
     let detectedFaceCount = 1;
     let lastViolationPhoto = null;
     let lastViolationTimestamp = 0;
+    let lastWordRecognizedTime = 0;
 
     function showError(elementId, message) {
       const el = document.getElementById(elementId);
@@ -224,7 +226,6 @@
       startBtn.textContent = "Requesting Camera & Microphone...";
 
       try {
-        // Enable browser noiseSuppression to automatically suppress steady fan/AC hum
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -277,7 +278,7 @@
         examActive = true;
         examEndTime = Date.now() + (25 * 60 * 1000);
         startMainTimer();
-        startSmartSpeechProctoring(mediaStream);
+        startFanProofSpeechProctoring(mediaStream);
         startFaceProctoring();
         attachProctoringListeners();
 
@@ -464,13 +465,30 @@
     }
 
     /**
-     * Distinguishes human speaking from steady fan/wind noise using:
-     * 1. Band-pass filter (300Hz - 3400Hz telephone speech band) to block low fan rumble
-     * 2. Adaptive room noise floor tracking (ignores steady fan hum)
-     * 3. Syllable modulation check (speech fluctuates rapidly; fans stay flat)
+     * Fan-Proof Speech Detection:
+     * 1. Calibrates to room/fan noise during the first 2 seconds
+     * 2. Compares Vocal Formant Band (400-2200Hz) vs Wind Hiss Band (4000-8000Hz)
+     * 3. Uses Web Speech API word recognition when supported by browser
      */
-    function startSmartSpeechProctoring(stream) {
+    function startFanProofSpeechProctoring(stream) {
       try {
+        // Optional Web Speech API reinforcement (ignores fan noise completely, triggers on actual words)
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          speechRecognizer = new SpeechRec();
+          speechRecognizer.continuous = true;
+          speechRecognizer.interimResults = true;
+          speechRecognizer.onresult = () => {
+            lastWordRecognizedTime = Date.now();
+          };
+          speechRecognizer.onend = () => {
+            if (examActive && !isSubmitting) {
+              try { speechRecognizer.start(); } catch (e) {}
+            }
+          };
+          try { speechRecognizer.start(); } catch (e) {}
+        }
+
         if (!audioContext) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           audioContext = new AudioCtx();
@@ -481,30 +499,27 @@
 
         const source = audioContext.createMediaStreamSource(stream);
 
-        // High-pass filter at 300 Hz to cut out low-frequency fan & wind rumble
+        // Cut out low fan rumble below 350 Hz
         const highPass = audioContext.createBiquadFilter();
         highPass.type = "highpass";
-        highPass.frequency.value = 300;
-
-        // Low-pass filter at 3400 Hz to isolate human vocal range
-        const lowPass = audioContext.createBiquadFilter();
-        lowPass.type = "lowpass";
-        lowPass.frequency.value = 3400;
+        highPass.frequency.value = 350;
 
         const analyser = audioContext.createAnalyser();
         analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.2;
+        analyser.smoothingTimeConstant = 0.25;
 
         source.connect(highPass);
-        highPass.connect(lowPass);
-        lowPass.connect(analyser);
+        highPass.connect(analyser);
 
         const freqData = new Uint8Array(analyser.frequencyBinCount);
         const noiseBadge = document.getElementById("noiseBadge");
         const noiseWrap = document.getElementById("noiseWrap");
 
-        let adaptiveNoiseFloor = 12; // Adapts to steady fan volume
-        let recentSamples = [];      // Holds 10 samples per second (every 100ms)
+        let calibrationTicks = 0;
+        let baselineVocalFloor = 15;
+        let baselinePeakFloor = 22;
+        let recentVocalSamples = [];
+        let recentHissSamples = [];
 
         audioSampleInterval = setInterval(() => {
           if (!examActive || isSubmitting) {
@@ -517,30 +532,46 @@
 
           analyser.getByteFrequencyData(freqData);
 
-          // Sample vocal frequency bins (~300Hz to ~3000Hz)
-          let sum = 0;
-          const startBin = 4;
-          const endBin = 40;
-          for (let i = startBin; i <= endBin; i++) {
-            sum += freqData[i];
-          }
-          const vocalEnergy = sum / (endBin - startBin + 1);
-          recentSamples.push(vocalEnergy);
+          // Vocal Formants Band (~400Hz to ~2200Hz -> bins 5 to 26)
+          let vocalSum = 0;
+          for (let i = 5; i <= 26; i++) vocalSum += freqData[i];
+          const vocalEnergy = vocalSum / 22;
 
-          // Evaluate once every 1 second (10 samples of 100ms)
-          if (recentSamples.length >= 10) {
-            const mean = recentSamples.reduce((a, b) => a + b, 0) / recentSamples.length;
-            const maxVal = Math.max(...recentSamples);
-            const minVal = Math.min(...recentSamples);
-            const syllableSwing = maxVal - minVal; // Fans have tiny swing (<5); speech has high swing (>10)
+          // High-frequency Fan/Wind Hiss Band (~4000Hz to ~8000Hz -> bins 46 to 92)
+          let hissSum = 0;
+          for (let i = 46; i <= 92; i++) hissSum += freqData[i];
+          const hissEnergy = hissSum / 47;
 
-            // Slowly adapt noise floor only when sound is steady (like a fan)
-            if (syllableSwing < 7) {
-              adaptiveNoiseFloor = adaptiveNoiseFloor * 0.85 + mean * 0.15;
+          recentVocalSamples.push(vocalEnergy);
+          recentHissSamples.push(hissEnergy);
+
+          if (recentVocalSamples.length >= 10) {
+            const meanVocal = recentVocalSamples.reduce((a, b) => a + b, 0) / 10;
+            const maxVocal = Math.max(...recentVocalSamples);
+            const minVocal = Math.min(...recentVocalSamples);
+            const meanHiss = recentHissSamples.reduce((a, b) => a + b, 0) / 10;
+            const syllableModulation = maxVocal - minVocal;
+
+            // First 2 seconds: calibrate to steady fan noise
+            if (calibrationTicks < 2) {
+              baselineVocalFloor = Math.max(baselineVocalFloor, meanVocal);
+              baselinePeakFloor = Math.max(baselinePeakFloor, maxVocal);
+              calibrationTicks++;
+              recentVocalSamples = [];
+              recentHissSamples = [];
+              return;
             }
 
-            // Speech requires BOTH energy well above the steady fan floor AND syllable modulation
-            const isSpeaking = (mean > adaptiveNoiseFloor + 6) && (syllableSwing > 8) && (maxVal > 16);
+            // Human speech has strong vocal formants relative to wind hiss, plus clear spikes above the fan's peak
+            const speechToWindRatio = meanVocal / (meanHiss + 1);
+            const acousticSpeech =
+              (maxVocal > baselinePeakFloor + 12) &&
+              (meanVocal > baselineVocalFloor + 7) &&
+              (syllableModulation > 10) &&
+              (speechToWindRatio > 1.45);
+
+            const wordRecognizedRecently = (Date.now() - lastWordRecognizedTime) < 1300;
+            const isSpeaking = acousticSpeech || wordRecognizedRecently;
 
             if (isSpeaking) {
               continuousSpeechSeconds++;
@@ -549,6 +580,9 @@
                 captureSnapshot();
               }
             } else {
+              // Gradually adapt baseline to fan speed changes when silent
+              baselineVocalFloor = baselineVocalFloor * 0.9 + meanVocal * 0.1;
+              baselinePeakFloor = baselinePeakFloor * 0.9 + maxVocal * 0.1;
               continuousSpeechSeconds = Math.max(0, continuousSpeechSeconds - 1);
               if (continuousSpeechSeconds === 0) {
                 noiseWrap.classList.remove("warn-pill");
@@ -556,7 +590,8 @@
             }
 
             noiseBadge.textContent = continuousSpeechSeconds;
-            recentSamples = [];
+            recentVocalSamples = [];
+            recentHissSamples = [];
 
             if (continuousSpeechSeconds >= MAX_SPEECH_SECONDS) {
               clearInterval(audioSampleInterval);
@@ -566,7 +601,7 @@
           }
         }, 100);
       } catch (e) {
-        console.warn("Smart speech proctoring error:", e);
+        console.warn("Speech proctoring error:", e);
       }
     }
 
@@ -593,6 +628,9 @@
     }
 
     function stopMediaStream() {
+      if (speechRecognizer) {
+        try { speechRecognizer.stop(); } catch (e) {}
+      }
       if (mediaStream) {
         mediaStream.getTracks().forEach(track => track.stop());
       }

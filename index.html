@@ -8,7 +8,11 @@
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #222; user-select: none; -webkit-user-select: none; }
     .container { max-width: 780px; margin: auto; background: #fff; padding: 25px 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    h2 { color: #1a3c6e; margin-top: 0; }
+    .header-wrap { display: flex; align-items: center; gap: 15px; border-bottom: 2px solid #e8eef5; padding-bottom: 14px; margin-bottom: 16px; }
+    .logo-badge { width: 56px; height: 56px; border-radius: 50%; background: #1a3c6e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; flex-shrink: 0; border: 2px solid #f57c00; }
+    .header-wrap img { width: 60px; height: 60px; object-fit: contain; border-radius: 8px; }
+    h2 { color: #1a3c6e; margin: 0; font-size: 22px; }
+    .sub-title { color: #555; font-size: 13px; margin-top: 3px; }
     label { font-weight: bold; display: block; margin-top: 14px; }
     input[type="text"], select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
     button { background: #1a3c6e; color: #fff; border: none; padding: 12px 22px; font-size: 16px; border-radius: 6px; cursor: pointer; margin-top: 20px; }
@@ -56,7 +60,14 @@
   </div>
 
   <div class="container">
-    <h2 id="headerTitle">ICT Individual Online Assignment</h2>
+    <div class="header-wrap">
+      <!-- If you upload a logo file (e.g., logo.png) to GitHub, replace the div below with: <img src="logo.png" alt="University Logo"> -->
+      <div class="logo-badge">SAUT</div>
+      <div>
+        <h2 id="headerTitle">ICT Fundamentals — Individual Online Assignment</h2>
+        <div class="sub-title">Department of Tourism &amp; Hospitality Management</div>
+      </div>
+    </div>
 
     <div id="loginSection">
       <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed.</p>
@@ -117,7 +128,7 @@
   </div>
 
   <script>
-    // === APPS SCRIPT WEB APP URL ===
+    // === YOUR EXACT APPS SCRIPT WEB APP URL ===
     const SCRIPT_URL = "https://google.com";
 
     let examQuestions = [];
@@ -126,7 +137,6 @@
     let examActive = false;
     let isSubmitting = false;
 
-    // Timers & Proctoring Counters
     let examEndTime = 0;
     let mainTimerInterval = null;
     let awayTimerInterval = null;
@@ -220,7 +230,7 @@
         document.getElementById("quizSection").classList.remove("hidden");
 
         examActive = true;
-        examEndTime = Date.now() + (25 * 60 * 1000); // Exact 25 minutes from start
+        examEndTime = Date.now() + (25 * 60 * 1000);
         startMainTimer();
         startAudioProctoring(mediaStream);
         attachProctoringListeners();
@@ -297,7 +307,6 @@
     function triggerScreenViolation(reason) {
       if (!examActive || isSubmitting) return;
 
-      // Debounce simultaneous events (e.g., blur + visibilitychange firing within 1.5s of each other)
       const now = Date.now();
       if (now - lastViolationTimestamp < 1500) return;
       lastViolationTimestamp = now;
@@ -306,7 +315,6 @@
       document.getElementById("warnBadge").textContent = `${Math.min(warningCount, MAX_WARNINGS)}/${MAX_WARNINGS}`;
       captureSnapshot();
 
-      // Auto-submit immediately if student leaves screen more than 2 times (i.e., on the 3rd exit)
       if (warningCount > MAX_WARNINGS) {
         submitAnswers(true, `Auto-Submitted: Exited exam screen ${warningCount} times (${reason})`);
         return;
@@ -347,7 +355,6 @@
       clearInterval(awayTimerInterval);
       document.getElementById("violationOverlay").classList.add("hidden");
 
-      // Prevent fullscreen request from immediately re-triggering a false violation
       lastViolationTimestamp = Date.now();
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
@@ -494,6 +501,5 @@
       }
     }
   </script>
-p][
 </body>
 </html>

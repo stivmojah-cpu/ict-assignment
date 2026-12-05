@@ -76,11 +76,11 @@
       <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed.</p>
       
       <div class="rules-box">
-        <strong>Strict Exam, Audio &amp; AI Camera Proctoring Rules (10-Second Limit):</strong>
+        <strong>Strict Exam, Voice &amp; AI Camera Proctoring Rules (10-Second Limit):</strong>
         <ul style="margin: 6px 0 0 18px; padding: 0;">
           <li>You must allow <strong>Front Camera &amp; Microphone access</strong> and <strong>Full-Screen Mode</strong> to start.</li>
           <li><strong>Single Face Only:</strong> Keep your face clearly visible in the camera at all times. If <strong>multiple faces</strong> appear or your face leaves the camera for <strong>10 seconds</strong>, your photo is captured and your test <strong>automatically submits</strong>.</li>
-          <li><strong>No Speaking / Noise:</strong> Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking or noise for <strong>10 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
+          <li><strong>No Talking / Whispering:</strong> Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking for <strong>10 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
           <li><strong>No Screen Exits:</strong> Staying outside the active exam window for <strong>10 seconds</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your test with your captured photo.</li>
         </ul>
 
@@ -149,19 +149,19 @@
     // Strict 10-Second Proctoring Limits
     const MAX_WARNINGS = 2;
     const MAX_AWAY_SECONDS = 10;
-    const MAX_NOISE_SECONDS = 10;
+    const MAX_SPEECH_SECONDS = 10;
     const MAX_FACE_VIOLATION_SECONDS = 10;
 
     let examEndTime = 0;
     let mainTimerInterval = null;
     let awayTimerInterval = null;
-    let audioMonitorInterval = null;
+    let audioSampleInterval = null;
     let faceMonitorInterval = null;
 
     let warningCount = 0;
     let totalAwaySeconds = 0;
     let currentExitStart = null;
-    let continuousNoiseSeconds = 0;
+    let continuousSpeechSeconds = 0;
     let faceViolationSeconds = 0;
     let detectedFaceCount = 1;
     let lastViolationPhoto = null;
@@ -224,9 +224,10 @@
       startBtn.textContent = "Requesting Camera & Microphone...";
 
       try {
+        // Enable browser noiseSuppression to automatically suppress steady fan/AC hum
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
-          audio: { echoCancellation: true, noiseSuppression: false }
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
 
         const video = document.getElementById("proctorVideo");
@@ -276,7 +277,7 @@
         examActive = true;
         examEndTime = Date.now() + (25 * 60 * 1000);
         startMainTimer();
-        startAudioProctoring(mediaStream);
+        startSmartSpeechProctoring(mediaStream);
         startFaceProctoring();
         attachProctoringListeners();
 
@@ -345,9 +346,7 @@
         if (faceDetector && video.readyState >= 2) {
           try {
             await faceDetector.send({ image: video });
-          } catch (e) {
-            // Ignore single-frame processing errors
-          }
+          } catch (e) {}
         }
 
         faceBadge.textContent = detectedFaceCount;
@@ -363,7 +362,6 @@
             faceAlertBanner.textContent = `⚠️ NO FACE DETECTED! Keep your face inside the camera. Auto-submitting in ${MAX_FACE_VIOLATION_SECONDS - faceViolationSeconds}s...`;
           }
 
-          // Capture snapshot immediately when violation starts or hits 5s
           if (faceViolationSeconds === 1 || faceViolationSeconds === 5) {
             captureSnapshot();
           }
@@ -465,7 +463,13 @@
       }
     }
 
-    function startAudioProctoring(stream) {
+    /**
+     * Distinguishes human speaking from steady fan/wind noise using:
+     * 1. Band-pass filter (300Hz - 3400Hz telephone speech band) to block low fan rumble
+     * 2. Adaptive room noise floor tracking (ignores steady fan hum)
+     * 3. Syllable modulation check (speech fluctuates rapidly; fans stay flat)
+     */
+    function startSmartSpeechProctoring(stream) {
       try {
         if (!audioContext) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -476,55 +480,93 @@
         }
 
         const source = audioContext.createMediaStreamSource(stream);
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.5;
-        source.connect(analyser);
 
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        // High-pass filter at 300 Hz to cut out low-frequency fan & wind rumble
+        const highPass = audioContext.createBiquadFilter();
+        highPass.type = "highpass";
+        highPass.frequency.value = 300;
+
+        // Low-pass filter at 3400 Hz to isolate human vocal range
+        const lowPass = audioContext.createBiquadFilter();
+        lowPass.type = "lowpass";
+        lowPass.frequency.value = 3400;
+
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.2;
+
+        source.connect(highPass);
+        highPass.connect(lowPass);
+        lowPass.connect(analyser);
+
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
         const noiseBadge = document.getElementById("noiseBadge");
         const noiseWrap = document.getElementById("noiseWrap");
 
-        audioMonitorInterval = setInterval(() => {
+        let adaptiveNoiseFloor = 12; // Adapts to steady fan volume
+        let recentSamples = [];      // Holds 10 samples per second (every 100ms)
+
+        audioSampleInterval = setInterval(() => {
           if (!examActive || isSubmitting) {
-            clearInterval(audioMonitorInterval);
+            clearInterval(audioSampleInterval);
             return;
           }
           if (audioContext.state === "suspended") {
             audioContext.resume();
           }
 
-          analyser.getByteFrequencyData(dataArray);
+          analyser.getByteFrequencyData(freqData);
+
+          // Sample vocal frequency bins (~300Hz to ~3000Hz)
           let sum = 0;
-          const speechBins = 40;
-          for (let i = 0; i < speechBins; i++) {
-            sum += dataArray[i];
+          const startBin = 4;
+          const endBin = 40;
+          for (let i = startBin; i <= endBin; i++) {
+            sum += freqData[i];
           }
-          const speechLevel = sum / speechBins;
+          const vocalEnergy = sum / (endBin - startBin + 1);
+          recentSamples.push(vocalEnergy);
 
-          if (speechLevel > 24) {
-            continuousNoiseSeconds++;
-            noiseWrap.classList.add("warn-pill");
-            if (continuousNoiseSeconds === 5) {
+          // Evaluate once every 1 second (10 samples of 100ms)
+          if (recentSamples.length >= 10) {
+            const mean = recentSamples.reduce((a, b) => a + b, 0) / recentSamples.length;
+            const maxVal = Math.max(...recentSamples);
+            const minVal = Math.min(...recentSamples);
+            const syllableSwing = maxVal - minVal; // Fans have tiny swing (<5); speech has high swing (>10)
+
+            // Slowly adapt noise floor only when sound is steady (like a fan)
+            if (syllableSwing < 7) {
+              adaptiveNoiseFloor = adaptiveNoiseFloor * 0.85 + mean * 0.15;
+            }
+
+            // Speech requires BOTH energy well above the steady fan floor AND syllable modulation
+            const isSpeaking = (mean > adaptiveNoiseFloor + 6) && (syllableSwing > 8) && (maxVal > 16);
+
+            if (isSpeaking) {
+              continuousSpeechSeconds++;
+              noiseWrap.classList.add("warn-pill");
+              if (continuousSpeechSeconds === 5) {
+                captureSnapshot();
+              }
+            } else {
+              continuousSpeechSeconds = Math.max(0, continuousSpeechSeconds - 1);
+              if (continuousSpeechSeconds === 0) {
+                noiseWrap.classList.remove("warn-pill");
+              }
+            }
+
+            noiseBadge.textContent = continuousSpeechSeconds;
+            recentSamples = [];
+
+            if (continuousSpeechSeconds >= MAX_SPEECH_SECONDS) {
+              clearInterval(audioSampleInterval);
               captureSnapshot();
-            }
-          } else {
-            continuousNoiseSeconds = Math.max(0, continuousNoiseSeconds - 1);
-            if (continuousNoiseSeconds === 0) {
-              noiseWrap.classList.remove("warn-pill");
+              submitAnswers(true, `Auto-Submitted: Talking/speaking detected for ${MAX_SPEECH_SECONDS} seconds`);
             }
           }
-
-          noiseBadge.textContent = continuousNoiseSeconds;
-
-          if (continuousNoiseSeconds >= MAX_NOISE_SECONDS) {
-            clearInterval(audioMonitorInterval);
-            captureSnapshot();
-            submitAnswers(true, `Auto-Submitted: Continuous speaking or background noise for ${MAX_NOISE_SECONDS} seconds`);
-          }
-        }, 1000);
+        }, 100);
       } catch (e) {
-        console.warn("Audio proctoring error:", e);
+        console.warn("Smart speech proctoring error:", e);
       }
     }
 
@@ -588,7 +630,7 @@
       examActive = false;
       clearInterval(mainTimerInterval);
       clearInterval(awayTimerInterval);
-      clearInterval(audioMonitorInterval);
+      clearInterval(audioSampleInterval);
       clearInterval(faceMonitorInterval);
       document.getElementById("violationOverlay").classList.add("hidden");
 
@@ -604,7 +646,7 @@
             regNumber: studentInfo.regNumber,
             program: studentInfo.program,
             answers: collectedAnswers,
-            submissionNote: `${submissionNote} (Exits: ${warningCount}, Away: ${totalAwaySeconds}s, Voice: ${continuousNoiseSeconds}s, FaceViol: ${faceViolationSeconds}s)`,
+            submissionNote: `${submissionNote} (Exits: ${warningCount}, Away: ${totalAwaySeconds}s, Voice: ${continuousSpeechSeconds}s, FaceViol: ${faceViolationSeconds}s)`,
             violationPhoto: lastViolationPhoto
           }
         });

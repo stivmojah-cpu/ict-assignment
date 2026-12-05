@@ -118,7 +118,7 @@
 
   <script>
     // === APPS SCRIPT WEB APP URL ===
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwL03D4Wuh5HgaGO1e_IGCS4ozg8uP8UDkMEqDXrrcXyKsMkK9i3XGfp_bk-4IEdKbI/exec";
+    const SCRIPT_URL = "https://google.com";
 
     let examQuestions = [];
     let studentInfo = {};
@@ -127,17 +127,19 @@
     let isSubmitting = false;
 
     // Timers & Proctoring Counters
-    let totalSecondsLeft = 25 * 60; // 25 minutes
+    let examEndTime = 0;
     let mainTimerInterval = null;
     let awayTimerInterval = null;
     let audioMonitorInterval = null;
 
     let warningCount = 0;
     const MAX_WARNINGS = 2;
-    let awaySeconds = 0;
+    let totalAwaySeconds = 0;
+    let currentExitStart = null;
     const MAX_AWAY_SECONDS = 60;
     let continuousNoiseSeconds = 0;
     let lastViolationPhoto = null;
+    let lastViolationTimestamp = 0;
 
     function showError(elementId, message) {
       const el = document.getElementById(elementId);
@@ -177,7 +179,6 @@
       startBtn.textContent = "Requesting Camera & Microphone...";
 
       try {
-        // 1. Request Front Camera & Mic
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
           audio: true
@@ -187,14 +188,12 @@
         video.srcObject = mediaStream;
         await video.play();
 
-        // 2. Request Full Screen
         if (document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen().catch(() => {});
         }
 
         startBtn.textContent = "Loading Your Unique Questions...";
 
-        // 3. Fetch Exam from Apps Script
         const res = await apiCall({
           action: "getExam",
           fullName: fullName,
@@ -210,7 +209,6 @@
           return;
         }
 
-        // 4. Initialize Exam UI
         studentInfo = { fullName, regNumber, program };
         examQuestions = res.questions;
         document.getElementById("headerTitle").textContent = res.title;
@@ -222,6 +220,7 @@
         document.getElementById("quizSection").classList.remove("hidden");
 
         examActive = true;
+        examEndTime = Date.now() + (25 * 60 * 1000); // Exact 25 minutes from start
         startMainTimer();
         startAudioProctoring(mediaStream);
         attachProctoringListeners();
@@ -278,13 +277,13 @@
     function attachProctoringListeners() {
       document.addEventListener("visibilitychange", () => {
         if (examActive && !isSubmitting && document.hidden) {
-          triggerScreenViolation("Tab switch or app minimized");
+          triggerScreenViolation("Switched tab or minimized browser");
         }
       });
 
       window.addEventListener("blur", () => {
         if (examActive && !isSubmitting) {
-          triggerScreenViolation("Window lost focus / notification interruption");
+          triggerScreenViolation("Left active exam window / notification pop-up");
         }
       });
 
@@ -297,21 +296,30 @@
 
     function triggerScreenViolation(reason) {
       if (!examActive || isSubmitting) return;
-      const overlay = document.getElementById("violationOverlay");
-      if (!overlay.classList.contains("hidden")) return; // Already tracking an active violation
+
+      // Debounce simultaneous events (e.g., blur + visibilitychange firing within 1.5s of each other)
+      const now = Date.now();
+      if (now - lastViolationTimestamp < 1500) return;
+      lastViolationTimestamp = now;
 
       warningCount++;
-      document.getElementById("warnBadge").textContent = `${warningCount}/${MAX_WARNINGS}`;
+      document.getElementById("warnBadge").textContent = `${Math.min(warningCount, MAX_WARNINGS)}/${MAX_WARNINGS}`;
       captureSnapshot();
 
+      // Auto-submit immediately if student leaves screen more than 2 times (i.e., on the 3rd exit)
       if (warningCount > MAX_WARNINGS) {
-        submitAnswers(true, `Auto-Submitted: Exceeded ${MAX_WARNINGS} screen exits (${reason})`);
+        submitAnswers(true, `Auto-Submitted: Exited exam screen ${warningCount} times (${reason})`);
         return;
       }
 
+      const overlay = document.getElementById("violationOverlay");
       document.getElementById("warnHeading").textContent = `⚠️ SCREEN EXIT WARNING (${warningCount} of ${MAX_WARNINGS})`;
       document.getElementById("warnText").textContent = `Violation detected (${reason}). Your photo has been captured for the lecturer.`;
       overlay.classList.remove("hidden");
+
+      if (!currentExitStart) {
+        currentExitStart = Date.now();
+      }
 
       clearInterval(awayTimerInterval);
       awayTimerInterval = setInterval(() => {
@@ -319,19 +327,28 @@
           clearInterval(awayTimerInterval);
           return;
         }
-        awaySeconds++;
-        document.getElementById("awaySecondsDisplay").textContent = awaySeconds;
+        const currentSessionAway = Math.floor((Date.now() - currentExitStart) / 1000);
+        const combinedAway = totalAwaySeconds + currentSessionAway;
+        document.getElementById("awaySecondsDisplay").textContent = combinedAway;
 
-        if (awaySeconds >= MAX_AWAY_SECONDS) {
+        if (combinedAway >= MAX_AWAY_SECONDS) {
+          totalAwaySeconds = combinedAway;
           clearInterval(awayTimerInterval);
-          submitAnswers(true, "Auto-Submitted: Remained outside exam screen for 60 seconds");
+          submitAnswers(true, `Auto-Submitted: Remained outside exam screen for ${combinedAway} seconds`);
         }
-      }, 1000);
+      }, 500);
     }
 
     function returnToExamScreen() {
+      if (currentExitStart) {
+        totalAwaySeconds += Math.floor((Date.now() - currentExitStart) / 1000);
+        currentExitStart = null;
+      }
       clearInterval(awayTimerInterval);
       document.getElementById("violationOverlay").classList.add("hidden");
+
+      // Prevent fullscreen request from immediately re-triggering a false violation
+      lastViolationTimestamp = Date.now();
       if (document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
@@ -357,7 +374,6 @@
           for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
           const avgVolume = sum / dataArray.length;
 
-          // Threshold for sustained speaking/noise
           if (avgVolume > 32) {
             continuousNoiseSeconds++;
             if (continuousNoiseSeconds >= 60) {
@@ -379,20 +395,20 @@
           clearInterval(mainTimerInterval);
           return;
         }
-        totalSecondsLeft--;
-        const mins = Math.floor(totalSecondsLeft / 60);
-        const secs = totalSecondsLeft % 60;
+        const secondsLeft = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000));
+        const mins = Math.floor(secondsLeft / 60);
+        const secs = secondsLeft % 60;
         document.getElementById("clock").textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 
-        if (totalSecondsLeft <= 180) {
+        if (secondsLeft <= 180) {
           document.getElementById("timerBar").classList.add("timer-warning");
         }
 
-        if (totalSecondsLeft <= 0) {
+        if (secondsLeft <= 0) {
           clearInterval(mainTimerInterval);
           submitAnswers(true, "Auto-Submitted: Time Expired (25:00)");
         }
-      }, 1000);
+      }, 500);
     }
 
     function stopMediaStream() {
@@ -404,6 +420,11 @@
     async function submitAnswers(isForced, submissionNote) {
       if (isSubmitting) return;
       hideError("submitMsg");
+
+      if (currentExitStart) {
+        totalAwaySeconds += Math.floor((Date.now() - currentExitStart) / 1000);
+        currentExitStart = null;
+      }
 
       const collectedAnswers = examQuestions.map(q => {
         const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
@@ -440,7 +461,7 @@
             regNumber: studentInfo.regNumber,
             program: studentInfo.program,
             answers: collectedAnswers,
-            submissionNote: `${submissionNote} (Warnings: ${warningCount}, Away: ${awaySeconds}s)`,
+            submissionNote: `${submissionNote} (Warnings: ${warningCount}, Away: ${totalAwaySeconds}s)`,
             violationPhoto: lastViolationPhoto
           }
         });
@@ -473,5 +494,6 @@
       }
     }
   </script>
+p][
 </body>
 </html>

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ICT Individual Online Assignment</title>
   <link rel="icon" href="saut_logo.png">
+  <!-- MediaPipe Face Detection for cross-device Multi-Face & Presence Proctoring -->
+  <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #222; user-select: none; -webkit-user-select: none; }
     .container { max-width: 780px; margin: auto; background: #fff; padding: 25px 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
@@ -17,9 +19,12 @@
     button { background: #1a3c6e; color: #fff; border: none; padding: 12px 22px; font-size: 16px; border-radius: 6px; cursor: pointer; margin-top: 20px; }
     button:hover { background: #132c52; }
     button:disabled { background: #999; cursor: not-allowed; }
-    .timer-bar { position: sticky; top: 0; z-index: 100; background: #1a3c6e; color: #fff; padding: 12px 18px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-weight: bold; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .timer-bar { position: sticky; top: 0; z-index: 100; background: #1a3c6e; color: #fff; padding: 12px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: bold; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); font-size: 13px; }
     .timer-warning { background: #b71c1c !important; }
-    .cam-badge { background: #2e7d32; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+    .cam-badge { background: #2e7d32; padding: 4px 9px; border-radius: 12px; font-size: 12px; }
+    .warn-pill { background: #e65100; padding: 3px 8px; border-radius: 8px; }
+    #faceAlertBanner { background: #b71c1c; color: #fff; padding: 12px 16px; border-radius: 8px; font-weight: bold; margin-bottom: 14px; text-align: center; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.78; } 100% { opacity: 1; } }
     .q-card { border: 1px solid #e0e4ea; border-radius: 8px; padding: 16px; margin-top: 18px; background: #fafbfd; }
     .q-title { font-weight: bold; margin-bottom: 10px; line-height: 1.45; }
     .opt { display: block; margin: 8px 0; cursor: pointer; font-weight: normal; line-height: 1.4; }
@@ -53,8 +58,8 @@
     <h1 id="warnHeading">⚠️ SCREEN EXIT WARNING (1 of 2)</h1>
     <p id="warnText">You left the active exam window. Your photo has been captured for the lecturer.</p>
     <img id="capturedPreview" alt="Violation Snapshot">
-    <div class="away-counter">Away Time: <span id="awaySecondsDisplay">0</span>s / 60s</div>
-    <p style="font-size: 14px;">Your exam will <strong>automatically submit</strong> if you stay out for <strong>60 seconds (1 minute)</strong> or leave the screen more than <strong>2 times</strong>.</p>
+    <div class="away-counter">Away Time: <span id="awaySecondsDisplay">0</span>s / 10s</div>
+    <p style="font-size: 14px;">Your exam will <strong>automatically submit</strong> if you stay out for <strong>10 seconds</strong> or leave the screen more than <strong>2 times</strong>.</p>
     <button class="return-btn" onclick="returnToExamScreen()">Return to Full-Screen Exam Now</button>
   </div>
 
@@ -71,21 +76,20 @@
       <p>Enter your details carefully. Each student receives a unique set of 10 scenario questions, and only <strong>one submission</strong> is allowed.</p>
       
       <div class="rules-box">
-        <strong>Strict Exam, Audio &amp; Camera Proctoring Rules:</strong>
+        <strong>Strict Exam, Audio &amp; AI Camera Proctoring Rules (10-Second Limit):</strong>
         <ul style="margin: 6px 0 0 18px; padding: 0;">
           <li>You must allow <strong>Front Camera &amp; Microphone access</strong> and <strong>Full-Screen Mode</strong> to start.</li>
-          <li>Do <strong>not</strong> switch tabs, minimize the browser, or open other apps.</li>
-          <li>Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking or noise for <strong>60 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
-          <li>If you leave the active exam window, <strong>the system automatically captures your picture</strong> and issues a warning.</li>
-          <li>Staying out of the screen for <strong>1 minute (60 seconds)</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your test with your captured photo.</li>
+          <li><strong>Single Face Only:</strong> Keep your face clearly visible in the camera at all times. If <strong>multiple faces</strong> appear or your face leaves the camera for <strong>10 seconds</strong>, your photo is captured and your test <strong>automatically submits</strong>.</li>
+          <li><strong>No Speaking / Noise:</strong> Do <strong>not</strong> talk, whisper, or read questions aloud. Continuous speaking or noise for <strong>10 seconds</strong> will capture your photo and <strong>automatically submit</strong> your test.</li>
+          <li><strong>No Screen Exits:</strong> Staying outside the active exam window for <strong>10 seconds</strong> or exiting more than <strong>2 times</strong> will <strong>automatically submit</strong> your test with your captured photo.</li>
         </ul>
 
         <div class="dnd-box">
           <strong>⚠️ Mandatory Do Not Disturb (DND) Mode &amp; Repercussions:</strong>
           <ul style="margin: 6px 0 0 18px; padding: 0;">
             <li>Before starting, put your phone on <strong>Do Not Disturb Mode</strong> while keeping your <strong>Mobile Data or Wi-Fi ON</strong> (do <em>not</em> use Airplane Mode).</li>
-            <li><strong>Repercussions:</strong> If you receive a phone call or pop-up notification during the exam, it will interrupt your browser, trigger a <strong>Screen-Exit Warning</strong>, capture your photo, and start the <strong>60-second away countdown</strong>.</li>
-            <li>If a call lasts <strong>60 seconds</strong> or interrupts your screen more than <strong>2 times</strong>, your test will be <strong>permanently auto-submitted with your captured photo</strong> and <strong>no second attempt</strong> will be allowed.</li>
+            <li><strong>Repercussions:</strong> Any incoming call or pop-up notification interrupts your browser, triggers a <strong>Screen-Exit Warning</strong>, captures your photo, and starts the <strong>10-second away countdown</strong>.</li>
+            <li>If a call lasts <strong>10 seconds</strong> or interrupts your screen more than <strong>2 times</strong>, your test is <strong>permanently auto-submitted with your captured photo</strong> and <strong>no second attempt</strong> will be allowed.</li>
           </ul>
         </div>
       </div>
@@ -110,10 +114,13 @@
     <div id="quizSection" class="hidden">
       <div id="timerBar" class="timer-bar">
         <span id="studentTag"></span>
-        <span class="cam-badge">📷🎤 Proctoring Active</span>
-        <span>Warnings: <span id="warnBadge">0/2</span></span>
-        <span>Time Left: <span id="clock">25:00</span></span>
+        <span class="cam-badge">📷🎤 AI Active</span>
+        <span>Exits: <span id="warnBadge">0/2</span></span>
+        <span id="faceWrap">Faces: <span id="faceBadge">1</span> (<span id="faceTimerBadge">0</span>/10s)</span>
+        <span id="noiseWrap">Voice: <span id="noiseBadge">0</span>/10s</span>
+        <span>Time: <span id="clock">25:00</span></span>
       </div>
+      <div id="faceAlertBanner" class="hidden"></div>
       <p><strong>Instructions:</strong> Read each scenario carefully and think through how the computer works before choosing the best answer.</p>
       <div id="questionsContainer"></div>
       <button id="submitBtn" onclick="submitAnswers(false, 'Normal Submission')">Submit Assignment</button>
@@ -134,20 +141,29 @@
     let examQuestions = [];
     let studentInfo = {};
     let mediaStream = null;
+    let audioContext = null;
+    let faceDetector = null;
     let examActive = false;
     let isSubmitting = false;
+
+    // Strict 10-Second Proctoring Limits
+    const MAX_WARNINGS = 2;
+    const MAX_AWAY_SECONDS = 10;
+    const MAX_NOISE_SECONDS = 10;
+    const MAX_FACE_VIOLATION_SECONDS = 10;
 
     let examEndTime = 0;
     let mainTimerInterval = null;
     let awayTimerInterval = null;
     let audioMonitorInterval = null;
+    let faceMonitorInterval = null;
 
     let warningCount = 0;
-    const MAX_WARNINGS = 2;
     let totalAwaySeconds = 0;
     let currentExitStart = null;
-    const MAX_AWAY_SECONDS = 60;
     let continuousNoiseSeconds = 0;
+    let faceViolationSeconds = 0;
+    let detectedFaceCount = 1;
     let lastViolationPhoto = null;
     let lastViolationTimestamp = 0;
 
@@ -173,6 +189,25 @@
       return await response.json();
     }
 
+    async function initFaceDetector() {
+      try {
+        if (typeof FaceDetection !== "undefined") {
+          faceDetector = new FaceDetection({
+            locateFile: (file) => `https://jsdelivr.net{file}`
+          });
+          faceDetector.setOptions({
+            model: "short",
+            minDetectionConfidence: 0.55
+          });
+          faceDetector.onResults((results) => {
+            detectedFaceCount = results.detections ? results.detections.length : 0;
+          });
+        }
+      } catch (e) {
+        console.warn("FaceDetection init warning:", e);
+      }
+    }
+
     async function startWithCameraCheck() {
       hideError("loginMsg");
       const fullName = document.getElementById("fullName").value.trim();
@@ -191,12 +226,21 @@
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
-          audio: true
+          audio: { echoCancellation: true, noiseSuppression: false }
         });
 
         const video = document.getElementById("proctorVideo");
         video.srcObject = mediaStream;
         await video.play();
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx();
+        if (audioContext.state === "suspended") {
+          await audioContext.resume();
+        }
+
+        startBtn.textContent = "Initializing AI Face Proctoring...";
+        await initFaceDetector();
 
         if (document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen().catch(() => {});
@@ -233,6 +277,7 @@
         examEndTime = Date.now() + (25 * 60 * 1000);
         startMainTimer();
         startAudioProctoring(mediaStream);
+        startFaceProctoring();
         attachProctoringListeners();
 
       } catch (err) {
@@ -275,13 +320,72 @@
         const canvas = document.getElementById("proctorCanvas");
         const ctx = canvas.getContext("2d");
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
         lastViolationPhoto = dataUrl;
         document.getElementById("capturedPreview").src = dataUrl;
         return dataUrl;
       } catch (e) {
         return null;
       }
+    }
+
+    function startFaceProctoring() {
+      const video = document.getElementById("proctorVideo");
+      const faceBadge = document.getElementById("faceBadge");
+      const faceTimerBadge = document.getElementById("faceTimerBadge");
+      const faceWrap = document.getElementById("faceWrap");
+      const faceAlertBanner = document.getElementById("faceAlertBanner");
+
+      faceMonitorInterval = setInterval(async () => {
+        if (!examActive || isSubmitting) {
+          clearInterval(faceMonitorInterval);
+          return;
+        }
+
+        if (faceDetector && video.readyState >= 2) {
+          try {
+            await faceDetector.send({ image: video });
+          } catch (e) {
+            // Ignore single-frame processing errors
+          }
+        }
+
+        faceBadge.textContent = detectedFaceCount;
+
+        if (detectedFaceCount !== 1) {
+          faceViolationSeconds++;
+          faceWrap.classList.add("warn-pill");
+          faceAlertBanner.classList.remove("hidden");
+
+          if (detectedFaceCount > 1) {
+            faceAlertBanner.textContent = `⚠️ MULTIPLE FACES DETECTED (${detectedFaceCount} people)! Auto-submitting in ${MAX_FACE_VIOLATION_SECONDS - faceViolationSeconds}s...`;
+          } else {
+            faceAlertBanner.textContent = `⚠️ NO FACE DETECTED! Keep your face inside the camera. Auto-submitting in ${MAX_FACE_VIOLATION_SECONDS - faceViolationSeconds}s...`;
+          }
+
+          // Capture snapshot immediately when violation starts or hits 5s
+          if (faceViolationSeconds === 1 || faceViolationSeconds === 5) {
+            captureSnapshot();
+          }
+
+          if (faceViolationSeconds >= MAX_FACE_VIOLATION_SECONDS) {
+            clearInterval(faceMonitorInterval);
+            captureSnapshot();
+            const reason = detectedFaceCount > 1
+              ? `Auto-Submitted: Multiple faces (${detectedFaceCount}) detected for ${MAX_FACE_VIOLATION_SECONDS} seconds`
+              : `Auto-Submitted: Student face absent/away from camera for ${MAX_FACE_VIOLATION_SECONDS} seconds`;
+            submitAnswers(true, reason);
+          }
+        } else {
+          faceViolationSeconds = Math.max(0, faceViolationSeconds - 1);
+          if (faceViolationSeconds === 0) {
+            faceWrap.classList.remove("warn-pill");
+            faceAlertBanner.classList.add("hidden");
+          }
+        }
+
+        faceTimerBadge.textContent = faceViolationSeconds;
+      }, 1000);
     }
 
     function attachProctoringListeners() {
@@ -344,7 +448,7 @@
           clearInterval(awayTimerInterval);
           submitAnswers(true, `Auto-Submitted: Remained outside exam screen for ${combinedAway} seconds`);
         }
-      }, 500);
+      }, 250);
     }
 
     function returnToExamScreen() {
@@ -363,36 +467,64 @@
 
     function startAudioProctoring(stream) {
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
+        if (!audioContext) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioContext = new AudioCtx();
+        }
+        if (audioContext.state === "suspended") {
+          audioContext.resume();
+        }
+
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
         analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.5;
         source.connect(analyser);
 
         const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const noiseBadge = document.getElementById("noiseBadge");
+        const noiseWrap = document.getElementById("noiseWrap");
 
         audioMonitorInterval = setInterval(() => {
           if (!examActive || isSubmitting) {
             clearInterval(audioMonitorInterval);
             return;
           }
+          if (audioContext.state === "suspended") {
+            audioContext.resume();
+          }
+
           analyser.getByteFrequencyData(dataArray);
           let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-          const avgVolume = sum / dataArray.length;
+          const speechBins = 40;
+          for (let i = 0; i < speechBins; i++) {
+            sum += dataArray[i];
+          }
+          const speechLevel = sum / speechBins;
 
-          if (avgVolume > 32) {
+          if (speechLevel > 24) {
             continuousNoiseSeconds++;
-            if (continuousNoiseSeconds >= 60) {
+            noiseWrap.classList.add("warn-pill");
+            if (continuousNoiseSeconds === 5) {
               captureSnapshot();
-              submitAnswers(true, "Auto-Submitted: Continuous speaking or background noise for 60 seconds");
             }
           } else {
-            continuousNoiseSeconds = 0;
+            continuousNoiseSeconds = Math.max(0, continuousNoiseSeconds - 1);
+            if (continuousNoiseSeconds === 0) {
+              noiseWrap.classList.remove("warn-pill");
+            }
+          }
+
+          noiseBadge.textContent = continuousNoiseSeconds;
+
+          if (continuousNoiseSeconds >= MAX_NOISE_SECONDS) {
+            clearInterval(audioMonitorInterval);
+            captureSnapshot();
+            submitAnswers(true, `Auto-Submitted: Continuous speaking or background noise for ${MAX_NOISE_SECONDS} seconds`);
           }
         }, 1000);
       } catch (e) {
-        console.warn("Audio proctoring fallback:", e);
+        console.warn("Audio proctoring error:", e);
       }
     }
 
@@ -421,6 +553,9 @@
     function stopMediaStream() {
       if (mediaStream) {
         mediaStream.getTracks().forEach(track => track.stop());
+      }
+      if (audioContext && audioContext.state !== "closed") {
+        audioContext.close().catch(() => {});
       }
     }
 
@@ -454,6 +589,7 @@
       clearInterval(mainTimerInterval);
       clearInterval(awayTimerInterval);
       clearInterval(audioMonitorInterval);
+      clearInterval(faceMonitorInterval);
       document.getElementById("violationOverlay").classList.add("hidden");
 
       const submitBtn = document.getElementById("submitBtn");
@@ -468,7 +604,7 @@
             regNumber: studentInfo.regNumber,
             program: studentInfo.program,
             answers: collectedAnswers,
-            submissionNote: `${submissionNote} (Warnings: ${warningCount}, Away: ${totalAwaySeconds}s)`,
+            submissionNote: `${submissionNote} (Exits: ${warningCount}, Away: ${totalAwaySeconds}s, Voice: ${continuousNoiseSeconds}s, FaceViol: ${faceViolationSeconds}s)`,
             violationPhoto: lastViolationPhoto
           }
         });
